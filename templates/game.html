@@ -39,6 +39,16 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .mode-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
 .mode-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.3rem; }
 .mode-desc { color: var(--text-muted); font-size: 0.85rem; }
+.turn-pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.45rem 0.8rem; border-radius: 999px; background: rgba(240,192,64,0.12); color: var(--accent); font-size: 0.85rem; font-weight: 600; margin-bottom: 1rem; }
+.local-setup { background: var(--surface); border: 1.5px solid rgba(255,255,255,0.06); border-radius: var(--radius); padding: 1rem; margin-bottom: 1.5rem; display: none; }
+.local-setup.active { display: block; }
+.player-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.75rem; }
+@media(max-width:500px){.player-grid{grid-template-columns:1fr;}}
+.player-scoreboard { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+.player-score { background: var(--surface); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 0.9rem 1rem; }
+.player-score.active { border-color: var(--accent); background: rgba(240,192,64,0.06); }
+.player-score-name { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.2rem; }
+.player-score-value { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; color: var(--accent); }
 .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.75rem; margin-bottom: 2rem; }
 .cat-card { background: var(--surface); border: 1.5px solid rgba(255,255,255,0.05); border-radius: 10px; padding: 1rem; cursor: pointer; transition: all 0.2s; text-align: center; }
 .cat-card:hover, .cat-card.selected { border-color: var(--accent); background: rgba(240,192,64,0.06); }
@@ -133,28 +143,22 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
         <div class="mode-title">Singleplayer</div>
         <div class="mode-desc">Gegen die Zeit. Sammle Punkte!</div>
       </div>
-      <div class="mode-card" id="mode-multi" onclick="selectMode('multi')">
+      <div class="mode-card" id="mode-local" onclick="selectMode('local')">
         <div class="mode-icon">🆚</div>
-        <div class="mode-title">Multiplayer</div>
-        <div class="mode-desc">Tritt gegen andere an!</div>
+        <div class="mode-title">Lokales Duell</div>
+        <div class="mode-desc">Wechselt euch am gleichen Gerät ab.</div>
       </div>
     </div>
 
     <div class="screen-title" style="font-size:1.8rem;">Kategorie wählen</div>
     <div class="category-grid" id="category-grid">Lade Kategorien...</div>
 
-    <div id="multi-options" style="display:none;margin-bottom:1.5rem;">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
-        <button class="btn btn-outline" onclick="createMultiGame()">🎮 Spiel erstellen</button>
-        <button class="btn btn-outline" onclick="showJoinGame()">🔗 Spiel beitreten</button>
-      </div>
-      <div id="open-games-section" style="display:none;margin-top:1.5rem;">
-        <div style="font-weight:600;margin-bottom:0.8rem;">Offene Spiele:</div>
-        <div id="open-games-list"></div>
-        <div style="margin-top:0.8rem;display:flex;gap:0.5rem;">
-          <input type="text" id="join-game-id" placeholder="Spiel-ID eingeben..." style="flex:1;padding:0.7rem;background:var(--surface2);border:1px solid rgba(255,255,255,0.1);border-radius:8px;color:var(--text);font-size:0.9rem;outline:none;">
-          <button class="btn btn-primary btn-sm" onclick="joinGameById()">Beitreten</button>
-        </div>
+    <div class="local-setup" id="local-setup">
+      <div style="font-weight:700;margin-bottom:0.35rem;">Lokales 2-Spieler-Duell</div>
+      <div style="color:var(--text-muted);font-size:0.9rem;">Zwei Personen spielen abwechselnd auf demselben Gerät. Jeder beantwortet die Hälfte der Fragen.</div>
+      <div class="player-grid">
+        <input type="text" id="local-player-1" placeholder="Spieler 1" style="padding:0.75rem;background:var(--surface2);border:1px solid rgba(255,255,255,0.08);border-radius:8px;color:var(--text);font-size:0.95rem;outline:none;">
+        <input type="text" id="local-player-2" placeholder="Spieler 2" style="padding:0.75rem;background:var(--surface2);border:1px solid rgba(255,255,255,0.08);border-radius:8px;color:var(--text);font-size:0.95rem;outline:none;">
       </div>
     </div>
 
@@ -162,18 +166,6 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
       🚀 Spiel starten
     </button>
     <div id="lobby-error" style="color:var(--danger);margin-top:0.8rem;font-size:0.9rem;text-align:center;"></div>
-  </div>
-
-  <!-- ── SCREEN: MULTIPLAYER WAIT ── -->
-  <div class="screen" id="screen-wait">
-    <div class="screen-title">Warte auf Gegner...</div>
-    <div class="game-id-box">
-      <div class="game-id-label">Teile diese Spiel-ID mit deinem Freund:</div>
-      <div class="game-id-val" id="wait-game-id">----</div>
-    </div>
-    <p style="color:var(--text-muted);text-align:center;margin-bottom:2rem;">Sobald ein Gegner beitritt, startet das Spiel automatisch!</p>
-    <div id="open-games-lobby" class="open-games-list"></div>
-    <button class="btn btn-outline" onclick="cancelWait()" style="margin-top:1.5rem;">Abbrechen</button>
   </div>
 
   <!-- ── SCREEN: QUIZ ── -->
@@ -190,6 +182,8 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
         <div class="timer-text" id="timer-text">20</div>
       </div>
     </div>
+    <div class="turn-pill" id="turn-pill" style="display:none;">Am Zug: Spieler 1</div>
+    <div class="player-scoreboard" id="player-scoreboard" style="display:none;"></div>
 
     <div class="question-card">
       <div class="question-category" id="q-category"></div>
@@ -220,9 +214,9 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
     <div id="vs-result" style="display:none;background:var(--surface);border-radius:14px;padding:1.5rem;margin-bottom:1.5rem;text-align:center;">
       <div style="color:var(--text-muted);font-size:0.85rem;margin-bottom:0.5rem;">Multiplayer Ergebnis</div>
       <div class="vs-score" style="justify-content:center;">
-        <span id="vs-p1">Du: 0</span>
+        <span id="vs-p1">Spieler 1: 0</span>
         <span class="vs-sep">VS</span>
-        <span id="vs-p2">Gegner: 0</span>
+        <span id="vs-p2">Spieler 2: 0</span>
       </div>
       <div id="vs-winner" style="margin-top:0.8rem;font-weight:700;font-size:1.1rem;"></div>
     </div>
@@ -254,7 +248,11 @@ let state = {
   waitInterval: null,
   userId: null,
   username: null,
-  categories: []
+  categories: [],
+  localPlayers: [],
+  localScores: [0, 0],
+  currentPlayerIndex: 0,
+  turnResults: []
 };
 
 // ─────────────────────────────────────────
@@ -289,9 +287,11 @@ async function loadCategories() {
 function selectMode(mode) {
   state.mode = mode;
   document.getElementById('mode-single').classList.toggle('selected', mode === 'single');
-  document.getElementById('mode-multi').classList.toggle('selected', mode === 'multi');
-  document.getElementById('multi-options').style.display = mode === 'multi' ? 'block' : 'none';
-  document.getElementById('start-btn').style.display = mode === 'single' ? 'block' : 'none';
+  document.getElementById('mode-local').classList.toggle('selected', mode === 'local');
+  const localSetup = document.getElementById('local-setup');
+  localSetup.classList.toggle('active', mode === 'local');
+  document.getElementById('start-btn').textContent = mode === 'local' ? '🎯 Lokales Duell starten' : '🚀 Spiel starten';
+  document.getElementById('lobby-error').textContent = '';
 }
 
 function selectCategory(id) {
@@ -301,6 +301,10 @@ function selectCategory(id) {
 }
 
 async function startGame() {
+  if (state.mode === 'local') {
+    await startLocalGame();
+    return;
+  }
   if (!state.selectedCategory) {
     document.getElementById('lobby-error').textContent = 'Bitte zuerst eine Kategorie wählen!';
     return;
@@ -332,82 +336,30 @@ async function startGame() {
   showQuestion();
 }
 
-async function createMultiGame() {
+async function startLocalGame() {
   if (!state.selectedCategory) {
     document.getElementById('lobby-error').textContent = 'Bitte zuerst eine Kategorie wählen!';
     return;
   }
-  if (!state.userId) {
-    document.getElementById('lobby-error').textContent = 'Bitte zuerst anmelden!';
+  const player1 = document.getElementById('local-player-1').value.trim() || 'Spieler 1';
+  const player2 = document.getElementById('local-player-2').value.trim() || 'Spieler 2';
+  if (player1.toLowerCase() === player2.toLowerCase()) {
+    document.getElementById('lobby-error').textContent = 'Bitte zwei unterschiedliche Spielernamen eingeben.';
     return;
   }
-  const res = await fetch('/api/game/start', {
-    method: 'POST',
-    headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({category_id: state.selectedCategory, mode: 'multi'})
-  });
-  const data = await res.json();
-  state.gameId = data.game_id;
-  document.getElementById('wait-game-id').textContent = state.gameId;
-  showScreen('wait');
+  state.localPlayers = [player1, player2];
+  state.localScores = [0, 0];
+  state.currentPlayerIndex = 0;
+  state.turnResults = [];
+  state.gameId = null;
 
-  // Auf Gegner warten
-  state.waitInterval = setInterval(async () => {
-    const r = await fetch(`/api/game/start`, {method:'GET'}).catch(()=>null);
-    // Simulierter Multiplayer: nach 30s auto-start mit Bot-Score
-    loadOpenGames();
-  }, 3000);
-  loadOpenGames();
-}
-
-async function loadOpenGames() {
-  const res = await fetch('/api/game/open_games');
-  const games = await res.json();
-  const container = document.getElementById('open-games-lobby') || document.getElementById('open-games-list');
-  if (!container) return;
-  if (!games.length) { container.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem;">Keine offenen Spiele.</p>'; return; }
-  container.innerHTML = games.map(g => `
-    <div class="open-game-row">
-      <span>${g.icon} <strong>${g.host}</strong> – ${g.category}</span>
-      <button class="btn btn-primary btn-sm" onclick="joinGame(${g.id})">Beitreten</button>
-    </div>`).join('');
-}
-
-function showJoinGame() {
-  const sec = document.getElementById('open-games-section');
-  sec.style.display = sec.style.display === 'none' ? 'block' : 'none';
-  if (sec.style.display === 'block') loadOpenGames();
-}
-
-async function joinGameById() {
-  const id = parseInt(document.getElementById('join-game-id').value);
-  if (!id) return;
-  joinGame(id);
-}
-
-async function joinGame(gameId) {
-  if (!state.userId) { alert('Bitte zuerst anmelden!'); return; }
-  const res = await fetch(`/api/game/join/${gameId}`, {method:'POST'});
-  const data = await res.json();
-  if (data.error) { alert(data.error); return; }
-  state.gameId = gameId;
-
-  // Kategorie aus offenem Spiel ermitteln
-  const catRes = await fetch('/api/game/open_games');
-  const openGames = await catRes.json();
-  // Da Spiel jetzt laufend, direkt Fragen laden mit gespeicherter Kategorie
-  if (!state.selectedCategory) state.selectedCategory = state.categories[0]?.id;
-
-  const qRes = await fetch(`/api/questions/${state.selectedCategory || 1}?count=10`);
+  const qRes = await fetch(`/api/questions/${state.selectedCategory}?count=10`);
   state.questions = await qRes.json();
-  state.currentQ = 0; state.score = 0; state.answers = [];
+  state.currentQ = 0;
+  state.score = 0;
+  state.answers = [];
   showScreen('quiz');
   showQuestion();
-}
-
-function cancelWait() {
-  clearInterval(state.waitInterval);
-  showScreen('lobby');
 }
 
 // ─────────────────────────────────────────
@@ -417,11 +369,21 @@ function showQuestion() {
   if (state.currentQ >= state.questions.length) { endGame(); return; }
   const q = state.questions[state.currentQ];
   const cat = state.categories.find(c => c.id === q.category_id);
+  const isLocal = state.mode === 'local';
+  const currentPlayerName = isLocal ? getCurrentPlayerName() : null;
 
   // Header
   document.getElementById('q-counter').textContent = `${state.currentQ + 1} / ${state.questions.length}`;
   document.getElementById('progress-bar').style.width = `${(state.currentQ / state.questions.length) * 100}%`;
-  document.getElementById('score-display').textContent = `${state.score} Pkt`;
+  document.getElementById('score-display').textContent = isLocal ? `${currentPlayerName}: ${state.localScores[state.currentPlayerIndex]} Pkt` : `${state.score} Pkt`;
+  const turnPill = document.getElementById('turn-pill');
+  const scoreboard = document.getElementById('player-scoreboard');
+  turnPill.style.display = isLocal ? 'inline-flex' : 'none';
+  scoreboard.style.display = isLocal ? 'grid' : 'none';
+  if (isLocal) {
+    turnPill.textContent = `Am Zug: ${currentPlayerName}`;
+    renderLocalScoreboard();
+  }
 
   // Frage
   document.getElementById('q-category').textContent = cat ? `${cat.icon} ${cat.name}` : '';
@@ -470,8 +432,12 @@ function updateTimerUI() {
 
 function timeOut() {
   disableAnswers();
+  const currentPlayerName = state.mode === 'local' ? getCurrentPlayerName() : 'Du';
   showFeedback(false, 0, 'Zeit abgelaufen! ⏰');
-  state.answers.push({ question: state.questions[state.currentQ].question, correct: false, points: 0 });
+  state.answers.push({ question: state.questions[state.currentQ].question, correct: false, points: 0, player: currentPlayerName });
+  if (state.mode === 'local') {
+    state.turnResults.push({ player: currentPlayerName, question: state.questions[state.currentQ].question, correct: false, points: 0, responseTime: 20 });
+  }
   setTimeout(nextQuestion, 2000);
 }
 
@@ -494,13 +460,29 @@ async function selectAnswer(key, questionId) {
     else if (btnKey === key && !data.correct) btn.classList.add('wrong');
   });
 
-  state.score += data.points;
+  if (state.mode === 'local') {
+    state.localScores[state.currentPlayerIndex] += data.points;
+    document.getElementById('score-display').textContent = `${getCurrentPlayerName()}: ${state.localScores[state.currentPlayerIndex]} Pkt`;
+    renderLocalScoreboard();
+  } else {
+    state.score += data.points;
+  }
   state.answers.push({
     question: state.questions[state.currentQ].question,
     correct: data.correct,
     points: data.points,
+    player: state.mode === 'local' ? getCurrentPlayerName() : 'Du',
     responseTime: responseTime.toFixed(1)
   });
+  if (state.mode === 'local') {
+    state.turnResults.push({
+      player: getCurrentPlayerName(),
+      question: state.questions[state.currentQ].question,
+      correct: data.correct,
+      points: data.points,
+      responseTime: responseTime.toFixed(1)
+    });
+  }
 
   showFeedback(data.correct, data.points, data.correct ?
     `✅ Richtig! (${responseTime.toFixed(1)}s)` :
@@ -522,6 +504,9 @@ function disableAnswers() {
 
 function nextQuestion() {
   state.currentQ++;
+  if (state.mode === 'local') {
+    state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.localPlayers.length;
+  }
   if (state.currentQ >= state.questions.length) { endGame(); return; }
   showQuestion();
 }
@@ -546,8 +531,8 @@ async function endGame() {
   const wrong = state.answers.length - correct;
   const avgTime = state.answers.length ?
     (state.answers.reduce((s,a) => s + parseFloat(a.responseTime||10), 0) / state.answers.length).toFixed(1) : 0;
-
-  document.getElementById('final-score').textContent = state.score.toLocaleString();
+  const finalScore = state.mode === 'local' ? Math.max(...state.localScores) : state.score;
+  document.getElementById('final-score').textContent = finalScore.toLocaleString();
   document.getElementById('stat-correct').textContent = correct;
   document.getElementById('stat-wrong').textContent = wrong;
   document.getElementById('stat-avg-time').textContent = `${avgTime}s`;
@@ -556,12 +541,25 @@ async function endGame() {
   const pct = correct / state.questions.length;
   document.getElementById('result-emoji').textContent = pct >= 0.8 ? '🏆' : pct >= 0.5 ? '😊' : '😅';
 
+  const vsResult = document.getElementById('vs-result');
+  if (state.mode === 'local') {
+    vsResult.style.display = 'block';
+    document.getElementById('vs-p1').textContent = `${state.localPlayers[0]}: ${state.localScores[0]}`;
+    document.getElementById('vs-p2').textContent = `${state.localPlayers[1]}: ${state.localScores[1]}`;
+    const winner = state.localScores[0] === state.localScores[1]
+      ? 'Unentschieden.'
+      : `${state.localScores[0] > state.localScores[1] ? state.localPlayers[0] : state.localPlayers[1]} gewinnt.`;
+    document.getElementById('vs-winner').textContent = winner;
+  } else {
+    vsResult.style.display = 'none';
+  }
+
   // Antwortliste
   document.getElementById('result-list').innerHTML = state.answers.map((a,i) => `
     <div class="result-item">
       <div class="result-dot ${a.correct?'ok':'bad'}"></div>
       <div class="result-q">
-        <div style="font-size:0.88rem;">${a.question}</div>
+        <div style="font-size:0.88rem;">${a.player ? `${a.player}: ` : ''}${a.question}</div>
         ${a.responseTime ? `<div style="font-size:0.75rem;color:var(--text-muted);">⏱ ${a.responseTime}s</div>` : ''}
       </div>
       <div class="result-pts">${a.correct ? `+${a.points}` : '0'}</div>
@@ -571,9 +569,27 @@ async function endGame() {
 }
 
 function restartGame() {
-  state.currentQ = 0; state.score = 0; state.answers = [];
+  state.currentQ = 0; state.score = 0; state.answers = []; state.turnResults = [];
   state.gameId = null;
   showScreen('lobby');
+}
+
+function getCurrentPlayerName() {
+  return state.localPlayers[state.currentPlayerIndex] || 'Spieler';
+}
+
+function renderLocalScoreboard() {
+  const board = document.getElementById('player-scoreboard');
+  if (state.mode !== 'local') {
+    board.innerHTML = '';
+    return;
+  }
+  board.innerHTML = state.localPlayers.map((player, index) => `
+    <div class="player-score ${index === state.currentPlayerIndex ? 'active' : ''}">
+      <div class="player-score-name">${player}</div>
+      <div class="player-score-value">${state.localScores[index]}</div>
+    </div>
+  `).join('');
 }
 
 // ─────────────────────────────────────────
